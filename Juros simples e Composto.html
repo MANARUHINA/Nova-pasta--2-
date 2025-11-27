@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>💰 Controle de Devedores</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body id="body" class="min-h-screen p-6 transition-colors duration-300 bg-gradient-to-br from-slate-50 to-slate-200">
+
+    <div id="card"
+        class="max-w-6xl mx-auto rounded-3xl shadow-2xl p-8 border border-slate-300 bg-gradient-to-br from-white to-[#EAF2FF]">
+        <!-- TOPO -->
+        <div class="flex items-center justify-between mb-8">
+
+            <!-- MODO (MOSTRA O OPOSTO) -->
+            <button onclick="trocarModo()" id="modoBtn"
+                class="bg-[#8AFF9F] text-black px-4 py-2 rounded-xl shadow font-bold active:scale-95 transition">
+                Modo: Juros Composto
+            </button>
+
+            <!-- TÍTULO CENTRAL -->
+            <h1 id="titulo" class="text-2xl font-black text-[#2A2DD5] flex items-center gap-2">
+                💰 Controle de Devedores
+                <span id="modoAtual" class="text-sm font-normal opacity-60">(Simples)</span>
+            </h1>
+
+            <!-- ÍCONES DIREITA -->
+            <div class="flex items-center gap-4">
+
+                <!-- EXCEL -->
+                <button onclick="exportarExcel()" id="btnExcel"
+                    class="text-sm font-bold flex items-center gap-1 opacity-70 hover:opacity-100 transition text-black">
+
+                    Excel
+                    <span class="inline-block w-0 h-0
+                    border-l-[6px] border-r-[6px] border-t-[10px]
+                    border-l-transparent border-r-transparent border-t-green-500
+                    drop-shadow-[0_0_6px_#22c55e]">
+                    </span>
+                </button>
+
+                <!-- PDF -->
+                <button onclick="exportarPDF()" id="btnPdf"
+                    class="text-sm font-bold flex items-center gap-1 opacity-70 hover:opacity-100 transition text-black">
+
+                    PDF
+                    <span class="inline-block w-0 h-0
+                    border-l-[6px] border-r-[6px] border-t-[10px]
+                    border-l-transparent border-r-transparent border-t-red-500
+                    drop-shadow-[0_0_6px_#ef4444]">
+                    </span>
+                </button>
+
+                <!-- LUPA -->
+                <button onclick="toggleBusca()" class="text-xl">
+                    🔍
+                </button>
+
+                <!-- SOL -->
+                <button onclick="toggleDark()" id="darkBtn" class="text-2xl">
+                    ☀️
+                </button>
+
+                <!-- ESTRELA -->
+                <button onclick="mostrarDiferenca()" class="text-xl" title="Resumo">
+                    📈
+                </button>
+
+            </div>
+        </div>
+
+        <!-- FORMULÁRIO -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 mb-6">
+            <input id="data" type="date" class="border border-slate-300 p-2 rounded-lg shadow" />
+            <input id="nome" type="text" placeholder="Nome do cliente"
+                class="border border-slate-300 p-2 rounded-lg shadow" />
+            <input id="valor" type="text" placeholder="Valor inicial"
+                class="border border-slate-300 p-2 rounded-lg shadow" oninput="maskValor(this)" />
+            <input id="juros" type="text" placeholder="Juros (%)" class="border border-slate-300 p-2 rounded-lg shadow"
+                oninput="maskPercent(this)" />
+            <button onclick="adicionar()"
+                class="bg-[#2A2DD5] hover:brightness-110 transition text-white rounded-xl p-2 shadow font-bold active:scale-95">
+                Adicionar
+            </button>
+        </div>
+        <!-- BUSCA COM LUPA ANIMADA -->
+        <div id="buscaWrapper"
+            class="mb-3 flex justify-center transition-all duration-300 overflow-hidden h-0 opacity-0">
+
+            <input id="busca" oninput="atualizarTabela()" type="text"
+                placeholder="🔎 Buscar por nome ou data (AAAA-MM-DD)"
+                class="border border-slate-300 px-3 py-1.5 rounded-lg shadow w-full max-w-md text-sm" />
+        </div>
+
+        <!-- TABELA -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm border rounded-xl overflow-hidden bg-white">
+                <thead id="thead" class="bg-[#8AC3FF] text-black">
+                    <tr>
+                        <th class="p-2">Data</th>
+                        <th class="p-2">Nome</th>
+                        <th class="p-2">Valor Inicial</th>
+                        <th class="p-2">Juros</th>
+                        <th class="p-2">Valor por Dia</th>
+                        <th class="p-2">Valor por Mês</th>
+                        <th class="p-2">Valor por Ano</th>
+                        <th class="p-2">Atualizado Hoje</th>
+                        <th class="p-2">Apagar (cuidado)</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela" class="text-center text-black"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- crédito oculto -->
+    <footer id="rodape"
+        class="mt-10 text-center text-[10px] opacity-0 hover:opacity-100 transition-all duration-700 select-none text-slate-600">
+
+        Feito com carinho por <b>Marcela Mota</b> 🎔 •
+        <a href="https://github.com/MANARUHINA" target="_blank"
+            class="transition-all duration-300 hover:text-blue-500 hover:drop-shadow-[0_0_6px_#3b82f6]">
+            GitHub
+        </a>
+
+        <span class="mx-1">•</span>
+
+        <a href="https://www.instagram.com/manaruhinaxd/" target="_blank"
+            class="transition-all duration-300 hover:text-pink-500 hover:drop-shadow-[0_0_6px_#ec4899]">
+            Instagram
+        </a>
+
+    </footer>
+
+
+    <script>
+        let modo = "simples";
+        let dark = false;
+
+        const brl = new Intl.NumberFormat("pt-BR", {
+            style: "currency",
+            currency: "BRL",
+        });
+        function formatarBrlCsv(valor) {
+            return "R$ " + valor.toFixed(2).replace(".", ",");
+        }
+
+        // MÁSCARA DE DINHEIRO R$ 1.000,00
+        function maskValor(campo) {
+            let v = campo.value.replace(/\D/g, "");
+            if (!v) {
+                campo.value = "";
+                return;
+            }
+            v = (Number(v) / 100).toFixed(2); // transforma centavos em reais
+            v = v.replace(".", ",");
+            v = v.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+            campo.value = "R$ " + v;
+        }
+
+        // MÁSCARA DE PORCENTAGEM 20%
+        function maskPercent(campo) {
+            let v = campo.value.replace(/\D/g, "");
+            if (!v) {
+                campo.value = "";
+                return;
+            }
+            campo.value = v + "%";
+        }
+
+        // TEMA CLARO / ESCURO
+        function toggleDark() {
+            const body = document.getElementById("body");
+            const card = document.getElementById("card");
+            const titulo = document.getElementById("titulo");
+            const btn = document.getElementById("darkBtn");
+
+            dark = !dark;
+
+            if (dark) {
+                body.className =
+                    "min-h-screen p-6 transition-colors duration-300 bg-gradient-to-br from-[#0A0A1A] to-[#00111F]";
+                card.className =
+                    "max-w-6xl mx-auto rounded-3xl shadow-2xl p-8 border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-950";
+                titulo.className = "text-2xl font-black text-white";
+                btn.innerText = "🌙";
+                document.getElementById("rodape").classList.remove("text-slate-600");
+                document.getElementById("rodape").classList.add("text-slate-400");
+                // ✅ TEXTO EXCEL E PDF FICAM BRANCOS NO DARK
+                document.getElementById("btnExcel").classList.remove("text-black");
+                document.getElementById("btnExcel").classList.add("text-white");
+
+                document.getElementById("btnPdf").classList.remove("text-black");
+                document.getElementById("btnPdf").classList.add("text-white");
+            } else {
+                body.className =
+                    "min-h-screen p-6 transition-colors duration-300 bg-gradient-to-br from-slate-50 to-slate-200";
+                card.className =
+                    "max-w-6xl mx-auto rounded-3xl shadow-2xl p-8 border border-slate-300 bg-gradient-to-br from-white to-[#EAF2FF]";
+                titulo.className = "text-2xl font-black text-[#2A2DD5]";
+                btn.innerText = "☀️";
+                document.getElementById("rodape").classList.remove("text-slate-400");
+                document.getElementById("rodape").classList.add("text-slate-600");
+                // ✅ TEXTO EXCEL E PDF VOLTAM PARA PRETO NO LIGHT
+                document.getElementById("btnExcel").classList.remove("text-white");
+                document.getElementById("btnExcel").classList.add("text-black");
+
+                document.getElementById("btnPdf").classList.remove("text-white");
+                document.getElementById("btnPdf").classList.add("text-black");
+            }
+        }
+
+        function toggleBusca() {
+            const busca = document.getElementById("buscaWrapper");
+
+            if (busca.classList.contains("h-0")) {
+                busca.classList.remove("h-0", "opacity-0");
+                busca.classList.add("h-10", "opacity-100");
+            } else {
+                busca.classList.add("h-0", "opacity-0");
+                busca.classList.remove("h-10", "opacity-100");
+
+                document.getElementById("busca").value = "";
+                atualizarTabela();
+            }
+        }
+        // APLICA CORES DO CABEÇALHO CONFORME MODO
+        function aplicarCoresModo() {
+
+            const thead = document.getElementById("thead");
+            const modoBtn = document.getElementById("modoBtn");
+
+            if (modo === "simples") {
+                thead.className = "bg-[#8AC3FF] text-black";
+                modoBtn.className =
+                    "bg-[#8AC3FF] text-black px-6 py-3 rounded-2xl shadow font-bold active:scale-95 transition";
+            } else {
+                thead.className = "bg-[#8AFF9F] text-black";
+                modoBtn.className =
+                    "bg-[#8AFF9F] text-black px-6 py-3 rounded-2xl shadow font-bold active:scale-95 transition";
+            }
+        }
+
+        function trocarModo() {
+            modo = modo === "simples" ? "composto" : "simples";
+
+            document.getElementById("modoBtn").innerText =
+                "Modo: Juros " + (modo === "simples" ? "Composto" : "Simples");
+
+            document.getElementById("modoAtual").innerText =
+                `(${modo === "simples" ? "Simples" : "Composto"})`;
+
+            aplicarCoresModo();
+            atualizarTabela();
+        }
+
+        function adicionar() {
+            const data = document.getElementById("data").value;
+            const nome = document.getElementById("nome").value;
+            const valorTexto = document
+                .getElementById("valor")
+                .value.replace(/\D/g, "");
+            const jurosTexto = document
+                .getElementById("juros")
+                .value.replace(/\D/g, "");
+
+            const valor = parseFloat(valorTexto) / 100;
+            const juros = parseFloat(jurosTexto);
+
+            if (!data || !nome || !valor || !juros) {
+                alert("Preencha todos os campos");
+                return;
+            }
+
+            const registros = JSON.parse(localStorage.getItem("registros")) || [];
+            registros.push({ data, nome, valor, juros });
+            localStorage.setItem("registros", JSON.stringify(registros));
+
+            document.getElementById("valor").value = "";
+            document.getElementById("juros").value = "";
+
+            atualizarTabela();
+        }
+
+        function remover(index) {
+            const registros = JSON.parse(localStorage.getItem("registros")) || [];
+            registros.splice(index, 1);
+            localStorage.setItem("registros", JSON.stringify(registros));
+            atualizarTabela();
+        }
+
+        function atualizarTabela() {
+            const tbody = document.getElementById("tabela");
+            tbody.innerHTML = "";
+
+            const registros = JSON.parse(localStorage.getItem("registros")) || [];
+            const hoje = new Date();
+            const filtro = document.getElementById("busca").value.toLowerCase();
+            registros.forEach((r, i) => {
+                if (
+                    filtro &&
+                    !r.nome.toLowerCase().includes(filtro) &&
+                    r.data !== filtro
+                ) {
+                    return;
+                }
+                const dias = Math.floor(
+                    (hoje - new Date(r.data)) / (1000 * 60 * 60 * 24)
+                );
+                const taxa = r.juros / 100;
+
+                let dia, mes, ano, hojeValor;
+
+                if (modo === "simples") {
+                    dia = r.valor * (1 + taxa / 30);
+                    mes = r.valor * (1 + taxa);
+                    ano = r.valor * (1 + taxa * 12);
+                    hojeValor = r.valor * (1 + (taxa / 30) * Math.max(dias, 0));
+                } else {
+                    dia = r.valor * Math.pow(1 + taxa, 1 / 30);
+                    mes = r.valor * (1 + taxa);
+                    ano = r.valor * Math.pow(1 + taxa, 12);
+                    hojeValor = r.valor * Math.pow(1 + taxa, Math.max(dias, 0) / 30);
+                }
+
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-200 transition-all duration-200";
+
+                tr.innerHTML = `
+          <td class="border p-2">${r.data}</td>
+          <td class="border p-2">${r.nome}</td>
+          <td class="border p-2">${brl.format(r.valor)}</td>
+          <td class="border p-2">${r.juros}%</td>
+          <td class="border p-2">${brl.format(dia)}</td>
+          <td class="border p-2">${brl.format(mes)}</td>
+          <td class="border p-2">${brl.format(ano)}</td>
+          <td class="border p-2 font-bold text-red-600">${brl.format(
+                    hojeValor
+                )}</td>
+          <td class="border p-2">
+            <button onclick="remover(${i})" class="bg-red-600 text-white px-2 py-1 rounded">
+              X
+            </button>
+          </td>
+        `;
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Exportar para Excel (CSV que o Excel abre formatado em colunas)
+        function exportarExcel() {
+            const registros = JSON.parse(localStorage.getItem("registros")) || [];
+            const hoje = new Date();
+            const filtro = document.getElementById("busca").value.toLowerCase();
+
+
+            let csv =
+                "Data;Nome do devedor;Valor Inicial;Juros (%);Valor por Dia;Valor por Mes;Valor por Ano;Atualizado Hoje;Tipo de Juros aplicado\n";
+
+
+            registros.forEach((r) => {
+                if (
+                    filtro &&
+                    !r.nome.toLowerCase().includes(filtro) &&
+                    r.data !== filtro
+                ) {
+                    return;
+                }
+                const dias = Math.floor(
+                    (hoje - new Date(r.data)) / (1000 * 60 * 60 * 24)
+                );
+                const taxa = r.juros / 100;
+
+                let dia, mes, ano, hojeValor;
+
+                if (modo === "simples") {
+                    dia = r.valor * (1 + taxa / 30);
+                    mes = r.valor * (1 + taxa);
+                    ano = r.valor * (1 + taxa * 12);
+                    hojeValor = r.valor * (1 + (taxa / 30) * Math.max(dias, 0));
+                } else {
+                    dia = r.valor * Math.pow(1 + taxa, 1 / 30);
+                    mes = r.valor * (1 + taxa);
+                    ano = r.valor * Math.pow(1 + taxa, 12);
+                    hojeValor = r.valor * Math.pow(1 + taxa, Math.max(dias, 0) / 30);
+                }
+
+                csv += `${r.data};${r.nome};${formatarBrlCsv(r.valor)};${r.juros}%;${formatarBrlCsv(dia)};${formatarBrlCsv(mes)};${formatarBrlCsv(ano)};${formatarBrlCsv(hojeValor)};${modo}\n`;
+
+
+
+
+            });
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `devedores_${modo}.csv`;
+            link.click();
+        }
+
+        // Exportar para PDF simples (usa a impressão do navegador)
+        function exportarPDF() {
+            const registros = JSON.parse(localStorage.getItem("registros")) || [];
+            const hoje = new Date();
+
+            let html = `
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>Relatório - Controle de Devedores</title>
+          <style>
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #000; padding: 4px; text-align: center; }
+            th { background: #8AC3FF; }
+          </style>
+        </head>
+        <body>
+          <h2 style="color:#2A2DD5">💰 Controle de Devedores - Modo: Juros ${modo}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Nome</th>
+                <th>Valor Inicial</th>
+                <th>Juros</th>
+                <th>Valor por Dia</th>
+                <th>Valor por Mês</th>
+                <th>Valor por Ano</th>
+                <th>Atualizado Hoje</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+            registros.forEach((r) => {
+                const dias = Math.floor(
+                    (hoje - new Date(r.data)) / (1000 * 60 * 60 * 24)
+                );
+                const taxa = r.juros / 100;
+
+                let dia, mes, ano, hojeValor;
+
+                if (modo === "simples") {
+                    dia = r.valor * (1 + taxa / 30);
+                    mes = r.valor * (1 + taxa);
+                    ano = r.valor * (1 + taxa * 12);
+                    hojeValor = r.valor * (1 + (taxa / 30) * Math.max(dias, 0));
+                } else {
+                    dia = r.valor * Math.pow(1 + taxa, 1 / 30);
+                    mes = r.valor * (1 + taxa);
+                    ano = r.valor * Math.pow(1 + taxa, 12);
+                    hojeValor = r.valor * Math.pow(1 + taxa, Math.max(dias, 0) / 30);
+                }
+
+                html += `
+          <tr>
+            <td>${r.data}</td>
+            <td>${r.nome}</td>
+            <td>${brl.format(r.valor)}</td>
+            <td>${r.juros}%</td>
+            <td>${brl.format(dia)}</td>
+            <td>${brl.format(mes)}</td>
+            <td>${brl.format(ano)}</td>
+            <td>${brl.format(hojeValor)}</td>
+          </tr>
+        `;
+            });
+
+            html += `
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+            const win = window.open("", "_blank");
+            win.document.write(html);
+            win.document.close();
+            win.focus();
+            // win.print();  usuário escolhe "Salvar como PDF se quiser abrir a impressoa e somente ativar essa parte"
+        }
+        function mostrarDiferenca() {
+            const registros = JSON.parse(localStorage.getItem("registros")) || [];
+            if (!registros.length) return alert("Nenhum dado para calcular.");
+
+            const hoje = new Date();
+
+            let totalInicial = 0;
+            let totalHoje = 0;
+
+            registros.forEach(r => {
+                const dias = Math.floor((hoje - new Date(r.data)) / (1000 * 60 * 60 * 24));
+                const taxa = r.juros / 100;
+
+                let hojeValor;
+
+                if (modo === "simples") {
+                    hojeValor = r.valor * (1 + (taxa / 30) * Math.max(dias, 0));
+                } else {
+                    hojeValor = r.valor * Math.pow(1 + taxa, Math.max(dias, 0) / 30);
+                }
+
+                totalInicial += r.valor;
+                totalHoje += hojeValor;
+            });
+
+            const ganhoTotal = totalHoje - totalInicial;
+
+            document.getElementById("popupResumo").classList.remove("hidden");
+            document.getElementById("resumoInicial").innerText = brl.format(totalInicial);
+            document.getElementById("resumoHoje").innerText = brl.format(totalHoje);
+            document.getElementById("resumoGanho").innerText = brl.format(ganhoTotal);
+        }
+
+        setTimeout(() => {
+            const rodape = document.getElementById("rodape");
+            if (rodape) {
+                rodape.classList.remove("opacity-0");
+                rodape.classList.add("opacity-20");
+            }
+        }, 800);
+        aplicarCoresModo();
+        atualizarTabela();
+    </script>
+    <div id="popupResumo" class="fixed inset-0 bg-black/40 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-80 text-center shadow-xl">
+            <h2 class="text-xl font-bold mb-4">💫 Resumo Geral</h2>
+
+            <p>💰 Total Inicial: <b id="resumoInicial"></b></p>
+            <p>📈 Valor Total Hoje: <b id="resumoHoje"></b></p>
+            <p class="text-green-600 font-bold mt-2">✅ Ganho Total: <span id="resumoGanho"></span></p>
+
+            <button onclick="document.getElementById('popupResumo').classList.add('hidden')"
+                class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl">
+                Fechar
+            </button>
+        </div>
+    </div>
+</body>
+
+</html>
